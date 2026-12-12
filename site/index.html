@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ece4d2">
+  <!-- page metadata -->
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <script defer src="/analytics.js"></script>
+  <link rel="stylesheet" href="/styles.css?v=living-27">
+  <script type="module" src="/main.js?v=living-27"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <symbol id="swift" viewBox="0 0 60 44">
+      <path fill="#a62d15" d="M24 0l19 24-22 4z"/>
+      <path fill="#ef6428" d="M24 0l7 24 12 1z"/>
+      <path fill="#7c2415" d="M4 43l19-17 36-10-22 17z"/>
+      <path fill="#c53c15" d="M4 43l21-16 34-11z"/>
+      <path fill="#cb3716" d="M0 8l45 19-25 6z"/>
+      <path fill="#fc8133" d="M0 8l45 19-16 2z"/>
+      <path fill="#99210d" d="M20 33l9-4 16-2z"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+  <!-- accessible alternative -->
+  <main id="world" class="world" aria-label="Miloruna">
+    <div id="drag-world" class="drag-world" aria-hidden="true" inert hidden></div>
+    <div id="scene-sheet" class="scene-sheet">
+      <header class="masthead">
+        <p class="wordmark"><svg aria-hidden="true"><use href="#swift"/></svg>miloruna</p>
+        <button id="contact" class="contact" type="button" aria-haspopup="dialog">
+          Bana ulaş <svg aria-hidden="true"><use href="#arrow"/></svg>
+        </button>
+      </header>
+
+      <div class="intro">
+        <p class="intro-name">Ben Kaan Berkay Bilgen.</p>
+        <h1 id="title">Ekranın iki<br><em>tarafındayım.</em></h1>
+        <p class="lead">Müşterilerinizin gördüğü web sitesini tasarlayıp kodluyorum. Ekibinizin her gün elle yaptığı işleri özel yazılımlarla otomatikleştiriyorum.</p>
+      </div>
+
+      <figure class="print" id="print">
+        <canvas id="plate" class="plate" aria-hidden="true"></canvas>
+        <button type="button" id="skip-intro" class="sr-only">Hizmetlere geç</button>
+        <figcaption id="stitch" class="stitch">
+          <svg class="scroll-arrow" aria-hidden="true" viewBox="0 0 22 30">
+            <rect x="2" y="1.5" width="18" height="27" rx="9"/>
+            <path d="M11 7v5"/>
+          </svg>
+          <span class="touch-arrow" aria-hidden="true">↓</span>
+          Aşağı kaydır
+        </figcaption>
+      </figure>
+
+      <div class="tools">
+        <button id="reset" class="action" type="button" hidden>Başlangıca dön <span aria-hidden="true">↶</span></button>
+        <button id="share" class="action share" type="button" aria-haspopup="dialog" hidden>Paylaş <span aria-hidden="true">↗</span></button>
+      </div>
+      <section id="paths" class="paths" aria-label="Miloruna hizmetleri" hidden>
+        <a class="path path-sites" href="/web-tasarim" data-route="product">
+          <div class="path-caption">
+            <h2>Siteler<span aria-hidden="true">←</span></h2>
+            <p>Kurumsal web siteleri, e-ticaret platformları ve özel web uygulamaları.</p>
+          </div>
+        </a>
+        <a class="path path-automation" href="/otomasyonlar" data-route="growth">
+          <div class="path-caption">
+            <h2>Otomasyonlar<span aria-hidden="true">→</span></h2>
+            <p>İş süreçleri otomasyonu ve API entegrasyonları.</p>
+          </div>
+        </a>
+        <div class="drag-selector" aria-hidden="true">
+          <svg class="drag-grip" viewBox="0 0 132 72" fill="none">
+            <path d="M0 36H132" stroke="#ffe4bc" stroke-dasharray="1 4"/>
+            <path d="m21 28-9 8 9 8m90-16 9 8-9 8" stroke="#fff3cf" stroke-width="2"/>
+            <circle cx="66" cy="36" r="32" fill="#572312" stroke="#f8ce92"/>
+            <circle cx="66" cy="36" r="28" fill="#a03922" stroke="#ebac68" stroke-width="2" stroke-dasharray="1 3"/>
+            <circle cx="66" cy="36" r="23" stroke="#e1a269"/>
+            <path d="m60 29-7 7 7 7m12-14 7 7-7 7M66 28v16" stroke="#fff0ce" stroke-linecap="round" stroke-width="2"/>
+          </svg>
+          <small>Seç veya yana çek</small>
+        </div>
+      </section>
+      <p id="scene-status" class="sr-only" role="status"></p>
+
+      <section id="service-room" class="service-room" aria-labelledby="service-title" hidden>
+        <div class="room-art" aria-hidden="true"></div>
+        <div class="room-content">
+          <p class="room-role" id="service-role"></p>
+          <h2 id="service-title" tabindex="-1"></h2>
+          <p id="service-description" class="service-description"></p>
+          <div class="room-actions">
+            <button class="studio-entry" id="experience" type="button" aria-controls="arrival">
+              <span class="action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                  <path d="M3 5h18v14H3zM3 5l9 8 9-8"/>
+                </svg>
+              </span>
+              Projenizi anlatın
+            </button>
+            <button class="demo" id="demo" type="button" aria-controls="process" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M10 8l6 4-6 4z" fill="currentColor" stroke-linejoin="round"/>
+              </svg>
+              <span>Randevu örneği</span>
+            </button>
+          </div>
+          <section class="process" id="process" hidden aria-label="Adımlar">
+            <div class="process-track"></div>
+            <div class="process-copy" aria-live="polite" aria-atomic="true">
+              <strong></strong><p></p>
+            </div>
+          </section>
+        </div>
+        <div class="ascent-caption" hidden>
+          <span class="ascent-line" aria-hidden="true"></span>
+          <span class="ascent-stage" role="status"></span>
+        </div>
+        <div id="arrival" class="arrival" hidden>
+          <h2 tabindex="-1">Projenizi anlatın</h2>
+          <p class="service-description"></p>
+          <div class="contact-links"></div>
+          <button class="descend" type="button"><span aria-hidden="true">↓</span> <span class="return-label"></span></button>
+        </div>
+        <div class="room-dock">
+          <button id="room-back" type="button" class="action action-quiet"><span aria-hidden="true">←</span> Hizmetlere dön</button>
+          <button id="room-cross" class="room-cross" type="button">
+            <span id="room-cross-label"></span>
+            <span aria-hidden="true" id="room-drag-arrow">→</span>
+          </button>
+        </div>
+      </section>
+    </div>
+    <canvas id="drag-edge" class="drag-edge" aria-hidden="true" hidden></canvas>
+    <canvas id="page-turn" class="page-turn" aria-hidden="true" hidden></canvas>
+  </main>
+
+  <dialog class="sheet letter" id="contact-dialog" aria-labelledby="contact-title">
+    <div class="contact-card">
+      <form method="dialog"><button class="close" aria-label="Kapat" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button></form>
+      <p class="wordmark"><svg aria-hidden="true"><use href="#swift"/></svg>miloruna</p>
+      <h2 id="contact-title" tabindex="-1" autofocus>Bana ulaş</h2>
+      <div class="contact-links">
+        <a href="mailto:bilgenberkay34@gmail.com">
+          <svg aria-label="E-posta" role="img" viewBox="0 0 24 24">
+            <rect x="2" y="4.5" width="20" height="15" rx="2.5"/>
+            <path d="m3 6 9 7 9-7"/>
+          </svg>
+          <span>bilgenberkay34@gmail.com</span>
+          <svg aria-hidden="true"><use href="#arrow"/></svg>
+        </a>
+        <a href="https://www.instagram.com/kaannlab/" target="_blank" rel="noopener noreferrer">
+          <svg aria-label="Instagram" role="img" viewBox="0 0 24 24">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/>
+            <circle cx="12" cy="12" r="4.5"/>
+            <circle cx="17.7" cy="6.5" r="1.15" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>@kaannlab</span>
+          <svg aria-hidden="true"><use href="#arrow"/></svg>
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog"><button class="close" aria-label="Kapat" type="submit" autofocus>×</button></form>
+    <h2 id="share-title">Sahneyi paylaş</h2>
+    <div class="options">
+      <button class="option" id="copy-link" type="button">Bağlantıyı kopyala <span aria-hidden="true">↗</span></button>
+      <button class="option" id="save-print" type="button">Görseli indir <span aria-hidden="true">↓</span></button>
+    </div>
+    <p class="note" id="share-status" role="status"></p>
+    <input id="share-link" type="url" aria-label="Sahnenin bağlantısı" readonly hidden>
+  </dialog>
+</body>
+</html>
