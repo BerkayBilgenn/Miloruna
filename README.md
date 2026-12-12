@@ -14,6 +14,8 @@ Müşterilerinizin gördüğü web sitesini tasarlayıp kodluyorum. Ekibinizin h
 Node.js 24 ile aşağıdaki komutları çalıştırın. Paket kurulumu gerekmez.
 
 ```sh
+git clone https://github.com/BerkayBilgenn/Miloruna.git
+cd Miloruna
 npm test
 npm run build
 npm start
@@ -25,7 +27,7 @@ npm start
 
 - `site/index.html` giriş metnini ve arayüzü, `site/services.js` hizmet açıklamalarını, `site/pages.js` sayfa adreslerini ve arama bilgilerini içerir.
 - `scripts/build.mjs` üç statik HTML sayfasını, tarayıcı simgelerini, paylaşım görsellerini, site haritasını ve 404 sayfasını `dist/` altında toplar.
-- Vercel ana dalı `npm run build` ile derler. GitHub Actions testleri ve derlemeyi doğrular. Google Analytics yalnızca Miloruna alan adında yüklenir.
+- Vercel ana dalı `npm run build` ile derler. [GitHub Actions](https://github.com/BerkayBilgenn/Miloruna/actions/workflows/ci.yml) testleri ve derlemeyi doğrular. Google Analytics yalnızca Miloruna alan adında yüklenir.
 
 ## Görseller ve lisanslar
 

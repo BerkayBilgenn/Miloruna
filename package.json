@@ -11,5 +11,12 @@
     "start": "node scripts/preview.mjs",
     "local": "npm run build && npm start"
   },
-  "type": "module"
+  "type": "module",
+  "author": "Kaan Berkay Bilgen",
+  "homepage": "https://www.miloruna.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BerkayBilgenn/Miloruna.git"
+  },
+  "description": "Miloruna · 360° yazılım hizmetleri, web tasarımı, özel yazılım ve iş süreçleri otomasyonu"
 }
