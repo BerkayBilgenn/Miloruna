@@ -2,7 +2,7 @@
 // Use the Three camera's view/projection matrix to draw into the print's own
 // canvas, including on browsers without WebGL. Clip faces at the eye plane.
 import { PerspectiveCamera, Matrix4 } from './vendor/three.core.min.js';
-import { swift, unit } from './architecture.js?v=living-20';
+import { swift, unit } from './architecture.js?v=living-28';
 
 const { PI, sin, cos, min, max } = Math;
 const tau = PI * 2;
@@ -324,7 +324,7 @@ export function moonlight(ctx, scene, w, h, mx, my, progress) {
     sparkle(ctx, sx, sy, ih * 0.004);
     halo(ctx, sx, sy, ih * 0.021, '#ffac44dc');
   }
-  for (let i = 0; i < 128; i++) {
+  for (let i = 0; i < 128; i += scene.compact ? 3 : 1) {
     const phase = (i * 0.872 + t * 0.019) % 1;
     const sx = w * ((i * 0.38196) % 1) - mx * (3 + (i % 17)) + sin(i * 8.4 + t * 0.33) * 13;
     const sy = h * (0.8 - 0.8 * phase) - my * (6 + (i % 12));
@@ -334,7 +334,7 @@ export function moonlight(ctx, scene, w, h, mx, my, progress) {
     else ctx.fillRect(sx, sy, 1 + (i % 2), 1 + (i % 2));
   }
   // Ripples of the moon's reflection move independently of the shore.
-  for (let i = 0; i < 76; i++) {
+  for (let i = 0; i < 76; i += scene.compact ? 2 : 1) {
     const v = (i / 76 + t * 0.071) % 1;
     const sx = x + ih * (0.021 + v * 0.062) * sin(i * 137.5 + 0.87 * t);
     const sy = dy + ih * (0.789 + 0.21 * v);

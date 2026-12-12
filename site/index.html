@@ -5,22 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ece4d2">
   <!-- page metadata -->
-  <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="icon" href="/favicon.png?v=emblem" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=emblem" sizes="180x180">
   <script defer src="/analytics.js"></script>
-  <link rel="stylesheet" href="/styles.css?v=living-27">
-  <script type="module" src="/main.js?v=living-27"></script>
+  <link rel="stylesheet" href="/styles.css?v=living-28">
+  <script type="module" src="/main.js?v=living-28"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
-    <symbol id="swift" viewBox="0 0 60 44">
-      <path fill="#a62d15" d="M24 0l19 24-22 4z"/>
-      <path fill="#ef6428" d="M24 0l7 24 12 1z"/>
-      <path fill="#7c2415" d="M4 43l19-17 36-10-22 17z"/>
-      <path fill="#c53c15" d="M4 43l21-16 34-11z"/>
-      <path fill="#cb3716" d="M0 8l45 19-25 6z"/>
-      <path fill="#fc8133" d="M0 8l45 19-16 2z"/>
-      <path fill="#99210d" d="M20 33l9-4 16-2z"/>
+    <symbol id="home-icon" viewBox="0 0 24 24">
+      <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M10 19.5v-5h4v5"/>
+    </symbol>
+    <symbol id="share-icon" viewBox="0 0 24 24">
+      <path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>
     </symbol>
     <symbol id="arrow" viewBox="0 0 24 24">
       <path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -31,7 +28,7 @@
     <div id="drag-world" class="drag-world" aria-hidden="true" inert hidden></div>
     <div id="scene-sheet" class="scene-sheet">
       <header class="masthead">
-        <p class="wordmark"><svg aria-hidden="true"><use href="#swift"/></svg>miloruna</p>
+        <a class="brand" id="home-link" href="/" aria-label="Miloruna ana sayfa"><img src="/mark.png?v=emblem" width="56" height="56" alt=""></a>
         <button id="contact" class="contact" type="button" aria-haspopup="dialog">
           Bana ulaş <svg aria-hidden="true"><use href="#arrow"/></svg>
         </button>
@@ -56,9 +53,9 @@
         </figcaption>
       </figure>
 
-      <div class="tools">
-        <button id="reset" class="action" type="button" hidden>Başlangıca dön <span aria-hidden="true">↶</span></button>
-        <button id="share" class="action share" type="button" aria-haspopup="dialog" hidden>Paylaş <span aria-hidden="true">↗</span></button>
+      <div class="tools" hidden>
+        <button id="reset" class="action" type="button"><svg aria-hidden="true"><use href="#home-icon"/></svg> Ana sayfa</button>
+        <button id="share" class="action share" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#share-icon"/></svg> Paylaş</button>
       </div>
       <section id="paths" class="paths" aria-label="Miloruna hizmetleri" hidden>
         <a class="path path-sites" href="/web-tasarim" data-route="product">
@@ -147,7 +144,7 @@
           <path d="M6 6l12 12M18 6 6 18"/>
         </svg>
       </button></form>
-      <p class="wordmark"><svg aria-hidden="true"><use href="#swift"/></svg>miloruna</p>
+      <span class="brand contact-emblem" aria-hidden="true"><img src="/mark.png?v=emblem" width="56" height="56" alt=""></span>
       <h2 id="contact-title" tabindex="-1" autofocus>Bana ulaş</h2>
       <div class="contact-links">
         <a href="mailto:bilgenberkay34@gmail.com">

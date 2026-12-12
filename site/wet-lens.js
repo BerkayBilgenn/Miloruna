@@ -88,10 +88,10 @@ function trail(ctx, d, w, h, r, alpha) {
   }
 }
 
-export function wetLens(w) {
+export function wetLens(w, compact) {
   gloss ??= shading();
   const drops = [];
-  const count = Math.round(min(20,max(9,w/85)));
+  const count = compact ? 7 : Math.round(min(20,max(9,w/85)));
   function bead(x, y, radius, moving) {
     drops.push({
       x,y, origin:x, radius, moving, age:0, speed:0, path:[],
@@ -104,11 +104,11 @@ export function wetLens(w) {
     const x = (i+.13+.74*random())/count;
     const y = .02+.78*random()**1.65;
     bead(x,y,.008+.012*random(),true);
-    for (let j=0; j<4; j++) {
+    for (let j=0; j<(compact ? 2 : 4); j++) {
       bead(x+(random()-.5)*.08, y+(random()-.5)*.13, .0016+.004*random(),false);
     }
   }
-  for (let i=0; i<count*8; i++) bead(random(),random(),.0012+.005*random()**3,false);
+  for (let i=0; i<count*(compact ? 4 : 8); i++) bead(random(),random(),.0012+.005*random()**3,false);
 
   let last;
   return (ctx, moon, frame, width, height, t, level) => {

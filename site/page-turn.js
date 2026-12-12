@@ -1,4 +1,5 @@
-import { clamp } from './scene.js?v=living-25';
+import { canvasDensity, compactRendering } from './render-quality.js?v=living-28';
+import { clamp } from './scene.js?v=living-28';
 
 const ease = (value) => {
   const t = clamp(value);
@@ -142,7 +143,7 @@ function thread(frame, time) {
 }
 
 export function turnPage(canvas, { source, origin, width, height, finish }) {
-  const scale = Math.min(devicePixelRatio, 2, Math.sqrt(4000000 / (width * height)));
+  const scale = canvasDensity(width, height, { compactRatio: 1, desktopPixels: 2800000 });
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d');
@@ -170,7 +171,7 @@ export function turnPage(canvas, { source, origin, width, height, finish }) {
   };
   canvas.hidden = false;
   let token;
-  let start;
+  let start, lastPaint;
 
   function paint(time) {
     context.clearRect(0, 0, w, h);
@@ -188,7 +189,10 @@ export function turnPage(canvas, { source, origin, width, height, finish }) {
       finish();
       return;
     }
-    paint(time);
+    if (!compactRendering || lastPaint === undefined || now - lastPaint >= 30) {
+      paint(time);
+      lastPaint = now;
+    }
     token = requestAnimationFrame(advance);
   }
 

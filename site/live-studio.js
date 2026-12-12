@@ -1,12 +1,11 @@
-import { drawClimb, moonlight } from './climb.js?v=living-24';
-import { wetLens } from './wet-lens.js?v=living-25';
-import { smooth, createPassage, waterLevel } from './water-passage.js?v=living-25';
-import { paintArchitecture } from './architecture.js?v=living-20';
+import { compactRendering, canvasDensity } from './render-quality.js?v=living-28';
+import { drawClimb, moonlight } from './climb.js?v=living-28';
+import { wetLens } from './wet-lens.js?v=living-28';
+import { smooth, createPassage, waterLevel } from './water-passage.js?v=living-28';
+import { paintArchitecture } from './architecture.js?v=living-28';
 
 export function sizeCanvas(canvas, width, height) {
-  // Retain real device pixels on mobile/Retina; bound the compositing cost
-  // while two full-viewport sheets are in flight.
-  const density = Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(2560000 / (width * height)));
+  const density = canvasDensity(width, height);
   canvas.width = Math.max(1, Math.round(width * density));
   canvas.height = Math.max(1, Math.round(height * density));
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -23,6 +22,7 @@ export function createStudio(id, assets, world, motion) {
   const scene = {
     id,
     assets,
+    compact: compactRendering,
     image: assets[id],
     time: 0,
     waterClock: 0,
@@ -46,7 +46,10 @@ export function createStudio(id, assets, world, motion) {
   let useDrawing = false;
   let lastFrame, copy, landingBottom;
   function renderStair(t) {
-    if (id !== 'product' || !assets.ascent || useDrawing) return false;
+    if (id !== 'product' || !assets.ascent || useDrawing || motion.matches) {
+      if (graphics) graphics.canvas.hidden = true;
+      return false;
+    }
     graphics = assets.ascent;
     const p = scene.progress;
     if (!graphics.canvas.isConnected) canvas.after(graphics.canvas);
@@ -87,6 +90,7 @@ export function createStudio(id, assets, world, motion) {
     y += (aimY - y) * inertia;
     scene.hover += (aimHover - scene.hover) * inertia;
     scene.time = t;
+    if (scene.flight && t - scene.flight.time > 4.7) scene.flight = undefined;
     // The lens is completely submerged during the change of backdrop.
     if (passage > 0 && passage < .94) dive ??= createPassage(assets);
     if (passage >= .39) {
@@ -217,6 +221,9 @@ export function createStudio(id, assets, world, motion) {
   return {
     resize,
     draw,
+    get animating() {
+      return !compactRendering || !!(droplets || scene.flight) || (id === 'growth' && passage === 0);
+    },
     snapshot() {
       if (!graphics || graphics.canvas.hidden || !lastFrame) return canvas;
       // WebGL's drawing buffer is discarded after presenting each frame.
@@ -233,11 +240,6 @@ export function createStudio(id, assets, world, motion) {
     mount(section) {
       copy = section.querySelector('.room-content');
       landingBottom = undefined;
-      if (id === 'growth' && !motion.matches && !dive && window.requestIdleCallback) {
-        window.requestIdleCallback(() => {
-          if (canvas.isConnected && !motion.matches) dive ??= createPassage(assets);
-        });
-      }
       resize();
       section.querySelector('.room-art').append(canvas);
       if (mechanism) canvas.after(mechanism);
@@ -293,7 +295,7 @@ export function createStudio(id, assets, world, motion) {
       if (id === 'product') this.setProgress(progress, progress > 0 && progress < 1);
       else {
         if (motion.matches || progress <= .665) droplets = undefined;
-        else if (passage <= .665) droplets = wetLens(width);
+        else if (passage <= .665) droplets = wetLens(width, compactRendering);
         passage = progress;
         if (progress < 1) scene.flight = undefined;
       }

@@ -1,3 +1,4 @@
+import { compactRendering } from './render-quality.js?v=living-28';
 // Dimensions in metres. Each straight cut is perpendicular to the centreline.
 import * as T from './vendor/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/addons/geometries/RoundedBoxGeometry.js';
@@ -22,7 +23,7 @@ export function finishes(maps) {
   const { albedo, grain, arm } = maps;
   for (const m of [albedo, grain, arm]) {
     m.wrapS = m.wrapT = T.RepeatWrapping;
-    m.anisotropy = 4;
+    m.anisotropy = compactRendering ? 2 : 4;
   }
   albedo.colorSpace = T.SRGBColorSpace;
   const rock = (color, bump, roughness, intensity = 1) => {
@@ -283,7 +284,7 @@ export function buildStairs(scene, m) {
 
 function flutedColumn(stack, m, x, y, z, h, r) {
   const { add, box } = stack;
-  const column = new T.CylinderGeometry(r * 0.88, r, h, 96, 5);
+  const column = new T.CylinderGeometry(r * 0.88, r, h, compactRendering ? 48 : 96, compactRendering ? 2 : 5);
   const pos = column.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const a = Math.atan2(pos.getZ(i), pos.getX(i));
@@ -534,7 +535,7 @@ export function surroundings(scene, m) {
     vertexColors: true,
   });
   function cypress(x, y, z, h) {
-    const g = new T.SphereGeometry(1, 24, 39);
+    const g = new T.SphereGeometry(1, compactRendering ? 12 : 24, compactRendering ? 18 : 39);
     const attr = g.attributes.position;
     for (let j = 0; j < attr.count; j++) {
       const t = attr.getY(j),
@@ -550,7 +551,7 @@ export function surroundings(scene, m) {
     stack.add(foliage, g);
     const points = [],
       greens = [];
-    for (let j = 0; j < 1240; j++) {
+    for (let j = 0; j < (compactRendering ? 284 : 1240); j++) {
       const a = random() * TAU,
         v = random() * 0.9 + 0.024;
       const d = h * (0.077 - 0.05 * v) * Math.sqrt(1 - (v * 2 - 1) ** 2);
@@ -592,7 +593,7 @@ export function surroundings(scene, m) {
   const ridge = new T.MeshStandardMaterial({ color: 0xb6856c, roughness: 1 });
   const mountains = masonry(scene, false);
   for (let ring = 0; ring < 3; ring++) {
-    const geo = new T.PlaneGeometry(1, 1, 448, 13);
+    const geo = new T.PlaneGeometry(1, 1, compactRendering ? 112 : 448, compactRendering ? 6 : 13);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const a = pos.getX(i) * PI * 1.14;

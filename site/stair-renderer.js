@@ -1,3 +1,4 @@
+import { canvasDensity, compactRendering } from './render-quality.js?v=living-28';
 import * as T from './vendor/three.module.min.js';
 import {
   stride,
@@ -12,7 +13,7 @@ import {
   atmosphere,
   drawSky,
   airAndLanterns,
-} from './stair-space.js?v=living-20';
+} from './stair-space.js?v=living-28';
 
 const { PI, sin, cos, min, max } = Math;
 const smooth = (lo, hi, n) => T.MathUtils.smoothstep(n, lo, hi);
@@ -74,7 +75,7 @@ function daylight(scene, direction) {
   key.target.position.copy(target);
   key.castShadow = true;
   const shadow = key.shadow;
-  shadow.mapSize.set(2048, 2048);
+  shadow.mapSize.setScalar(compactRendering ? 1024 : 2048);
   Object.assign(shadow.camera, { left: -13, right: 13, bottom: -11, top: 11, near: 8, far: 57 });
   shadow.camera.updateProjectionMatrix();
   shadow.normalBias = 0.008;
@@ -95,17 +96,17 @@ export async function createAscent() {
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', {
     alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
+    antialias: !compactRendering,
+    powerPreference: compactRendering ? 'default' : 'high-performance',
   });
   if (!gl) return null;
   const loader = new T.TextureLoader();
   const [albedo, grain, arm, sky, clouds] = await Promise.all(
     ['limestone', 'limestone-normal', 'limestone-arm', 'sundown', 'clouds'].map((name) =>
-      loader.loadAsync(new URL('./art/' + name + '.jpg', import.meta.url).href),
+      loader.loadAsync(new URL('./art/' + name + (compactRendering ? '-compact.webp' : '.jpg'), import.meta.url).href),
     ),
   );
-  const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: !compactRendering });
   renderer.setClearColor(0, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
@@ -119,10 +120,11 @@ export async function createAscent() {
   clouds.wrapS = T.RepeatWrapping;
   // Keep the high resolution for direct sight and use a small convolution
   // map for reflections on the worn metals.
+  const reflectionWidth = compactRendering ? 256 : 512;
   const env = document.createElement('canvas');
-  env.width = 512;
-  env.height = 256;
-  env.getContext('2d').drawImage(sky.image, 0, 0, 512, 256);
+  env.width = reflectionWidth;
+  env.height = reflectionWidth / 2;
+  env.getContext('2d').drawImage(sky.image, 0, 0, env.width, env.height);
   const reflection = new T.CanvasTexture(env);
   reflection.colorSpace = T.SRGBColorSpace;
   reflection.mapping = T.EquirectangularReflectionMapping;
@@ -140,7 +142,8 @@ export async function createAscent() {
   const mouse = new T.Vector2();
   let lastEntry, lastDoor, lastWidth, lastHeight;
   let lost = false;
-  canvas.addEventListener('webglcontextlost', () => {
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
     lost = true;
   });
   canvas.addEventListener('webglcontextrestored', () => {
@@ -157,7 +160,7 @@ export async function createAscent() {
     if (lastWidth !== w || lastHeight !== h) {
       lastWidth = w;
       lastHeight = h;
-      const dpr = min(window.devicePixelRatio || 1, 2, Math.sqrt(2304000 / (w * h)));
+      const dpr = canvasDensity(w, h, { compactRatio: 1.35, compactPixels: 610000 });
       renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
     }
     const s = placeCamera(camera, w, h, p, mx, my, entry, landingBottom);
@@ -166,12 +169,13 @@ export async function createAscent() {
     // before the camera crosses the threshold.
     const swing = T.MathUtils.clamp((p - 0.635) / 0.18, 0, 1);
     const angle = 0.5 - 0.5 * cos(PI * swing);
-    if (entry !== lastEntry || angle !== lastDoor) {
-      assemble(entry);
-      doorway.rotate(angle);
+    assemble(entry);
+    doorway.rotate(angle);
+    const shadowAngle = compactRendering ? Math.round(angle * 24) / 24 : angle;
+    if (entry !== lastEntry || shadowAngle !== lastDoor) {
       renderer.shadowMap.needsUpdate = true;
       lastEntry = entry;
-      lastDoor = angle;
+      lastDoor = shadowAngle;
     }
     moon.intensity = angle * 22;
     lights(entry, angle, time);

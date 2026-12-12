@@ -50,11 +50,11 @@ function glow(ctx, x, y, size, color, alpha, squash = 1) {
   ctx.restore();
 }
 
-function ripples(ctx, source, clip, x, y, width, height, t, polarity) {
+function ripples(ctx, source, clip, x, y, width, height, t, polarity, step) {
   ctx.save();
   ctx.clip(clip);
   const s = source.width / 1440;
-  for (let dy = 0; dy < height; dy += 2) {
+  for (let dy = 0; dy < height; dy += step) {
     const wave = sin(dy * 0.26 + t * 2) + 0.44 * cos(dy * 0.72 - t * 2.7);
     const dx = 2.5 * wave + 1.6 * sin(t + dy * 0.1);
     ctx.drawImage(
@@ -62,11 +62,11 @@ function ripples(ctx, source, clip, x, y, width, height, t, polarity) {
       x * s,
       (y + dy + polarity * wave) * s,
       width * s,
-      2.12 * s,
+      (step + 0.12) * s,
       x + dx,
       y + dy,
       width,
-      2.22,
+      step + 0.22,
     );
   }
   ctx.restore();
@@ -80,9 +80,9 @@ function stream(t) {
 
 // Refract the architecture inside the falling column. At the outer edge its
 // reflection reverses, just like an uneven cylindrical lens.
-function column(ctx, image, clock, strength) {
+function column(ctx, image, clock, strength, compact) {
   const s = image.width / 1440;
-  const strip = 3;
+  const strip = compact ? 9 : 3;
   const phase = clock * 2.9;
   ctx.save();
   ctx.globalAlpha = 0.6;
@@ -94,13 +94,13 @@ function column(ctx, image, clock, strength) {
     const destY = 647 - y;
     const sampleX = (center - 57 + wave * 9) * s;
     const sampleY = (destY + wave * 6) * s;
-    ctx.drawImage(image, sampleX, sampleY, 121 * s, 4 * s, center - half, destY, half * 2, strip + 0.35);
+    ctx.drawImage(image, sampleX, sampleY, 121 * s, (strip + 1) * s, center - half, destY, half * 2, strip + 0.35);
     ctx.drawImage(
       image,
       sampleX + 31,
       sampleY,
       30 * s,
-      5 * s,
+      (strip + 2) * s,
       center - half * 1.17,
       destY,
       half * 0.17,
@@ -111,11 +111,13 @@ function column(ctx, image, clock, strength) {
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   ctx.lineCap = 'round';
-  for (let ribbon = 0; ribbon < 27; ribbon++) {
-    const offset = (ribbon / 26 - 0.5) * 2;
+  const ribbons = compact ? 13 : 27;
+  const points = compact ? 44 : 89;
+  for (let ribbon = 0; ribbon < ribbons; ribbon++) {
+    const offset = (ribbon / (ribbons - 1) - 0.5) * 2;
     ctx.beginPath();
-    for (let k = 0; k <= 89; k++) {
-      const u = k / 89;
+    for (let k = 0; k <= points; k++) {
+      const u = k / points;
       const width = 23 + 11 * cos(u * TAU) + strength * 8;
       const eddy = 3.1 * sin(21 * u - phase + offset) + 1.5 * cos(u * 59 - phase * 2.4 + 4 * offset);
       const x = stream(u) + offset * width + eddy + sin(12 * u + offset * 4 - phase * 0.6) * 4;
@@ -130,7 +132,7 @@ function column(ctx, image, clock, strength) {
       y = end ? 119 : 647;
     glow(ctx, x, y, 56, '#caffe3', 0.78, 0.27);
     ctx.fillStyle = '#f5ffe6';
-    for (let i = 0; i < 270; i++) {
+    for (let i = 0; i < (compact ? 58 : 270); i++) {
       const age = (rand(i + 1000) + clock * 0.86) % 1;
       const v = rand(i + 711);
       const offset = (v - 0.5) * 2;
@@ -151,7 +153,7 @@ function column(ctx, image, clock, strength) {
   ctx.restore();
 }
 
-function fountain(ctx, clock, strength) {
+function fountain(ctx, clock, strength, compact) {
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   const x0 = stream(0),
@@ -179,7 +181,7 @@ function fountain(ctx, clock, strength) {
   gradient.addColorStop(1, '#fff1bc');
   ctx.strokeStyle = gradient;
   ctx.lineCap = 'round';
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < (compact ? 43 : 100); i++) {
     const offset = rand(i) * 2 - 1;
     const a = rand(i + 100);
     const b = rand(i + 200);
@@ -204,7 +206,7 @@ function fountain(ctx, clock, strength) {
     ctx.stroke();
   }
   ctx.fillStyle = '#e6f7cb';
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < (compact ? 133 : 400); i++) {
     const a = rand(361 + i),
       b = rand(881 + i);
     const u = (flow * (1 + 0.73 * a) + b) % 1;
@@ -272,13 +274,14 @@ function copper(ctx, state) {
   ctx.restore();
 }
 export function drawCistern(ctx, state) {
-  const { time, image, waterClock, progress } = state;
+  const { time, image, waterClock, progress, compact } = state;
+  const stride = compact ? 8 : 2;
   ctx.save();
   ctx.imageSmoothingQuality = 'low';
-  ripples(ctx, image, floorPool, 308, 590, 450, 280, time, 1);
-  ripples(ctx, image, skyPool, 592, 5, 815, 169, time, -1);
-  column(ctx, image, waterClock, Math.sin(progress * Math.PI));
-  fountain(ctx, waterClock, Math.sin(progress * Math.PI));
+  ripples(ctx, image, floorPool, 308, 590, 450, 280, time, 1, stride);
+  ripples(ctx, image, skyPool, 592, 5, 815, 169, time, -1, stride);
+  column(ctx, image, waterClock, Math.sin(progress * Math.PI), compact);
+  fountain(ctx, waterClock, Math.sin(progress * Math.PI), compact);
   ctx.restore();
   copper(ctx, state);
 }

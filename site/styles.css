@@ -131,37 +131,36 @@ input:focus-visible {
   gap: 24px;
 }
 
-.wordmark {
-  margin: 0;
-  display: flex;
-  gap: 0.18em;
-  align-items: center;
-  font-size: clamp(32px, 3.4vw, 57px);
-  font-weight: 800;
-  letter-spacing: -0.064em;
-  line-height: 1;
-  color: #281a12;
+.brand {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: clamp(46px, 4.4vw, 64px);
+  aspect-ratio: 1;
+  border-radius: 20%;
+  box-shadow: 0 2px 5px #14100830;
+  transition: transform 180ms var(--out);
 }
-.wordmark svg {
-  width: 1.12em;
-  height: 0.84em;
-  filter: drop-shadow(0 1px 1px #55150224);
+.brand img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .contact {
   display: inline-flex;
   align-items: center;
-  gap: clamp(12px, 1.5vw, 24px);
-  padding: 0 clamp(16px, 1.45vw, 24px);
-  min-height: clamp(48px, 3.8vw, 60px);
-  border-radius: var(--round);
-  background: #aa321b;
-  color: #fff8ea;
-  font-size: clamp(15px, 1.1vw, 18px);
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  gap: 12px;
+  padding: 0 15px;
+  min-height: 46px;
+  border: 1px solid #d9ad76;
+  border-radius: 7px;
+  background: #792719;
+  color: #fff4de;
+  font-size: clamp(14px, 1vw, 17px);
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 #ffe4b559, 0 2px 4px #48160338, 0 8px 26px #4816032b;
+  box-shadow: 0 2px 6px #28130d33;
   transition: background-color 160ms ease, transform 160ms var(--out);
 }
 .contact svg {
@@ -222,7 +221,7 @@ input:focus-visible {
   inset: 0;
   margin: 0;
   touch-action: pinch-zoom;
-  background: var(--paper-dark) url('art/entrance.jpg') 56% center / cover no-repeat;
+  background: var(--paper-dark) url('art/entrance.webp') 56% center / cover no-repeat;
 }
 
 .world:not(.is-crossed) .print::after {
@@ -239,6 +238,10 @@ input:focus-visible {
   );
 }
 
+.is-room .print {
+  visibility: hidden;
+  background: none;
+}
 .plate {
   display: block;
   position: absolute;
@@ -305,30 +308,45 @@ input:focus-visible {
   display: flex;
   align-items: center;
   z-index: 3;
-  gap: 8px;
+  padding: 2px;
+  border: 1px solid #ae8f638c;
+  border-radius: 8px;
+  background: #17261f;
+  color: #fff0d6;
+  box-shadow: 0 3px 12px #0b140e5c;
 }
 
 .action {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 11px;
-  min-height: 46px;
-  padding: 0 12px;
-  border-radius: var(--round);
-  background: #f8eddb;
-  color: #443329;
-  font-size: 13px;
-  font-weight: 700;
-  transition:
-    background-color 160ms ease,
-    transform 160ms var(--out);
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tools button + button {
+  border-left: 1px solid #ddbe9054;
+  border-radius: 0 5px 5px 0;
+}
+.tools svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #eac18a;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tools button:focus-visible {
+  outline-color: #ffdfa7;
+  outline-offset: -2px;
 }
 .action span[aria-hidden] {
   font-size: 17px;
-}
-.share {
-  color: var(--oxide-dark);
 }
 .action:active,
 .contact:active,
@@ -391,7 +409,9 @@ input:focus-visible {
 }
 .letter::backdrop {
   background: #090e16ad;
-  backdrop-filter: blur(6px);
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .letter::backdrop { backdrop-filter: blur(6px); }
 }
 .contact-card {
   position: relative;
@@ -401,7 +421,7 @@ input:focus-visible {
   background:
     linear-gradient(0deg, #031422 3%, #041a2bec 37%, transparent 65%),
     linear-gradient(90deg, #041827e0 4%, #05182a88 40%, transparent 66%),
-    #071e30 url('art/moon.jpg') left top / 115% auto no-repeat;
+    #071e30 url('art/moon.webp') left top / 115% auto no-repeat;
   box-shadow:
     inset 0 1px 1px #fff3cbba, inset 0 0 0 2px #c68f55,
     inset 0 -2px 4px #040a13, 0 2px 0 #69401e, 0 4px 0 #e8b26a,
@@ -416,11 +436,7 @@ input:focus-visible {
   border-radius: 14px;
   pointer-events: none;
 }
-.contact-card .wordmark {
-  width: fit-content;
-  pointer-events: none;
-  font-size: clamp(24px, 2.1vw, 31px);
-  color: #fff4dc;
+.contact-emblem {
   transform: translateZ(12px);
 }
 .letter h2 {
@@ -617,7 +633,14 @@ input:focus-visible {
 
 @media (hover: hover) and (pointer: fine) {
   .contact:hover {
-    background: #872611;
+    background: #923522;
+  }
+  .brand:hover {
+    transform: translateY(-2px);
+  }
+  .tools button:hover {
+    background: #f3ce9417;
+    text-decoration: none;
   }
   .contact:hover svg,
   .contact-links a:hover svg:last-child {
@@ -679,9 +702,6 @@ input:focus-visible {
   .masthead {
     gap: 8px;
   }
-  .wordmark {
-    font-size: clamp(25px, 7.6vw, 34px);
-  }
   .contact {
     font-size: 14px;
     min-height: 44px;
@@ -742,6 +762,12 @@ input:focus-visible {
   touch-action: none;
   background: var(--room-backdrop);
   color: var(--room-color);
+}
+.service-room[data-service='product'] .room-art:not(:has(.live-studio)) {
+  background: url('art/gallery.webp') 69% center / cover no-repeat;
+}
+.service-room[data-service='growth'] .room-art:not(:has(.live-studio)) {
+  background: url('art/cistern.webp') 60% center / cover no-repeat;
 }
 .service-room[data-service='growth'] {
   --room-backdrop: #233f34;
@@ -865,18 +891,18 @@ input:focus-visible {
   font-weight: 660;
   font-size: clamp(15px, 1.1vw, 18px);
   letter-spacing: -0.025em;
-  border-radius: var(--round);
-  box-shadow: 0 4px 18px #27170d1a;
+  border: 1px solid color-mix(in srgb, var(--room-chip-text) 25%, var(--room-chip));
+  border-radius: 7px;
+  box-shadow: 0 2px 7px #27170d25;
   transition: transform 170ms var(--out);
 }
 .action-icon {
   display: grid;
   place-items: center;
-  color: #ffe7c3;
-  width: 36px;
-  height: 36px;
-  background-color: #a33e23;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  color: inherit;
+  border-right: 1px solid currentColor;
 }
 .action-icon svg {
   width: 20px;
@@ -1007,11 +1033,8 @@ input:focus-visible {
   z-index: 6;
   pointer-events: none;
 }
-.is-room .masthead button {
+.is-room .masthead :is(a, button) {
   pointer-events: auto;
-}
-:is(.scene-sheet, .drag-world):has(> .service-room[data-service='growth']:not([hidden])) .wordmark {
-  color: #fff0d4;
 }
 .world.is-crossed .intro {
   visibility: hidden;
@@ -1026,7 +1049,7 @@ input:focus-visible {
 .world.is-crossed:not(.is-room) .scene-sheet > .masthead {
   pointer-events: none;
 }
-.world.is-crossed:not(.is-room) .scene-sheet > .masthead button {
+.world.is-crossed:not(.is-room) .scene-sheet > .masthead :is(a, button) {
   pointer-events: auto;
 }
 .path {
@@ -1325,11 +1348,12 @@ input:focus-visible {
   gap: 14px;
   padding: 0 18px;
   min-height: 48px;
-  border-radius: var(--round);
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--room-chip-text) 25%, var(--room-chip));
   background: var(--room-chip);
   color: var(--room-chip-text);
   font-size: clamp(14px, 1vw, 17px);
-  box-shadow: 0 3px 14px #140c0a29;
+  box-shadow: 0 2px 7px #140c0a29;
   transition: transform 160ms var(--out);
 }
 .room-cross span:last-child {
@@ -1387,9 +1411,6 @@ input:focus-visible {
     padding: 22px 30px;
     background-position: left center, left center, left 20%;
   }
-  .contact-card .wordmark {
-    font-size: 24px;
-  }
   .letter h2 {
     margin-top: 14px;
     font-size: 44px;
@@ -1443,7 +1464,7 @@ input:focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   .drag-grip {
-    animation: suggest-drag 4s ease-in-out infinite;
+    animation: suggest-drag 4s ease-in-out 2;
   }
 }
 @keyframes suggest-drag {
@@ -1505,9 +1526,6 @@ input:focus-visible {
   --room-color: #fff3db;
   --room-chip: #fff1d9;
   --room-chip-text: #0b2637;
-}
-.scene-sheet:has(> .night) .wordmark {
-  color: #fff1d9;
 }
 .service-room.night .room-art::before {
   opacity: var(--sky-shade, 1);
@@ -1670,13 +1688,6 @@ input:focus-visible {
     ),
     radial-gradient(ellipse max(265px, 24vw) max(128px, 19dvh) at 3% 2%, #ffe4bddb 3%, transparent 89%);
 }
-.preparing-stairs .scene-sheet > :not(.masthead) {
-  visibility: hidden;
-}
-.preparing-stairs .scene-sheet {
-  background: linear-gradient(120deg, #f0dcb9, #e5c49f);
-}
-
 /* Lightweight service directory if scripting or scene assets are unavailable. */
 .site-guide { display: none; }
 .plain-mode { overflow: auto; }

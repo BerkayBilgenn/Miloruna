@@ -1,5 +1,6 @@
-import { paintArchitecture } from './architecture.js?v=living-20';
-import { sizeCanvas } from './live-studio.js?v=living-25';
+import { compactRendering } from './render-quality.js?v=living-28';
+import { paintArchitecture } from './architecture.js?v=living-28';
+import { sizeCanvas } from './live-studio.js?v=living-28';
 
 export const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 
@@ -60,8 +61,7 @@ export function createStage(canvas, images, width, height) {
     portrait: width < height,
     travel: height * 0.285,
     face: images.face,
-    leaves: [images.product, images.growth],
-    step: 2,
+    step: compactRendering ? 3 : 2,
   };
   stage.steps = Math.ceil(stage.width / stage.step) + 1;
   stage.top = new Float32Array(stage.steps);
@@ -100,6 +100,8 @@ function paintView(stage, id, rect, entry) {
     image: images[id],
     assets: images,
     time,
+    compact: compactRendering,
+    overview: true,
     waterClock: time + entry * 0.55,
     entry,
     hover: 0,
@@ -222,7 +224,8 @@ function looseThread(stage, state) {
 }
 
 function fold(stage, state) {
-  const { context, width, height, portrait, leaves } = stage;
+  const { context, width, height, portrait, images } = stage;
+  const leaves = [images.product, images.growth];
   const slant = (portrait ? height : width) * 0.027;
   const foldPosition = (portrait ? height : width) / 2;
   const seam = portrait

@@ -1,10 +1,11 @@
+import { canvasDensity, compactRendering } from './render-quality.js?v=living-28';
 // A tile of wave slopes, shared by the swells, the finer capillary waves
 // and the narrow bands of sunlight. Integer wave vectors make it seamless.
 function slopeField() {
   const n = 256;
   const data = new Float32Array(n * n * 4);
   const table = Float32Array.from({ length: n }, (_, i) => Math.cos(i * 2 * Math.PI / n));
-  for (let i = 1; i <= 48; i++) {
+  for (let i = 1; i <= (compactRendering ? 32 : 48); i++) {
     const angle = 2.399963 * i;
     const frequency = 2.5 + i * i / 95;
     const kx = Math.round(Math.cos(angle) * frequency);
@@ -126,6 +127,7 @@ void main() {
 
 export function createWaterSurface(assets) {
   const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
   const gl = canvas.getContext('webgl2', {
     antialias: false, depth: false, alpha: true, premultipliedAlpha: false,
   });
@@ -163,7 +165,8 @@ export function createWaterSurface(assets) {
   const uniforms = ['aspect', 'time', 'progress', 'level', 'frame'].map(location);
   return function surface(w, h, t, p, line, frame) {
     if (gl.isContextLost()) return;
-    const ratio = Math.min(1.5, Math.sqrt(980000 / (w * h)));
+    const ratio = canvasDensity(w, h, { desktopRatio: 1.5, desktopPixels: 980000,
+      compactRatio: 1, compactPixels: 360000 });
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;

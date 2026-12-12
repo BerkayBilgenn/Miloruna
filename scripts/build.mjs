@@ -19,7 +19,7 @@ function head(id, robots) {
     ...Object.entries(tags).map(([key, val]) =>
       `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escape(val)}">`),
     `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>`,
-    `<link rel="preload" href="/art/${poster}.jpg" as="image" fetchpriority="high">`,
+    `<link rel="preload" href="/art/${poster}.webp" as="image" fetchpriority="high">`,
     '<noscript><style>body{overflow:auto}#world{display:none}.site-guide{display:block;max-width:48rem;margin:auto;padding:6vw;line-height:1.6}</style></noscript>',
   ].join('\n  ');
 }
@@ -73,7 +73,7 @@ ${urls.join('\n')}
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex"><title>Sayfa bulunamadı | Miloruna</title>
     <link rel="stylesheet" href="/styles.css"><link rel="icon" href="/favicon.png"></head>
-    <body class="plain-mode"><main class="site-guide"><p class="wordmark">miloruna</p>
+    <body class="plain-mode"><main class="site-guide"><a class="brand" href="/" aria-label="Miloruna ana sayfa"><img src="/mark.png?v=emblem" width="56" height="56" alt=""></a>
     <h1>Bu sayfa artık yayında değil.</h1><p>Web tasarımı, özel yazılım ve otomasyon hizmetlerime aşağıdaki bağlantılardan ulaşabilirsiniz.</p>
     ${nav}${links}</main></body></html>`);
 }

@@ -1,4 +1,5 @@
-import { createWaterSurface } from './water-surface.js?v=living-24';
+import { compactRendering } from './render-quality.js?v=living-28';
+import { createWaterSurface } from './water-surface.js?v=living-28';
 
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
@@ -49,7 +50,7 @@ function spray(ctx, sprite, w, h, t, p, line) {
   const lift = .29 * sin(tau * travel);
   const focal = Math.min(h, 1.45*w);
   ctx.save();
-  for (let i = 0; i < 880; i++) {
+  for (let i = 0; i < 880; i += compactRendering ? 3 : 1) {
     // A few trails of trapped air break loose at the surface. The smaller
     // bubbles lag behind the buoyant lead bubble rather than drifting in sync.
     const air = i < 310;
@@ -106,7 +107,7 @@ function paintedSurface(ctx, w, h, t, p, line) {
   water.addColorStop(1,'#03182b');
   ctx.fillStyle = water;
   ctx.fillRect(0,0,w,h);
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 38; i += compactRendering ? 2 : 1) {
     const angle = .85*sin(i*15.4 + t*.045);
     const x = w*(.52+.07*sin(p*8));
     const light = ctx.createLinearGradient(0,start,0,h);

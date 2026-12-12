@@ -1,4 +1,4 @@
-import { drawCistern } from './cistern.js?v=living-20';
+import { drawCistern } from './cistern.js?v=living-28';
 
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
@@ -287,9 +287,9 @@ function engraving(ctx, state) {
   ctx.restore();
 }
 
-function dust(ctx, time, id) {
+function dust(ctx, time, id, count) {
   ctx.fillStyle = id === 'growth' ? '#fff6b9' : '#fff4cf';
-  for (let i = 1; i < 105; i++) {
+  for (let i = 1; i < count; i++) {
     const phase = (time * 0.055 + i * 0.72631) % 1;
     const x = 470 + ((i * 387.82) % 901) + 14 * sin(i * 9.6 + time * 0.71);
     const y = 890 - phase * 830 + 20 * cos(time * 0.63 + i);
@@ -307,7 +307,7 @@ export function paintArchitecture(ctx, state) {
   if (id === 'growth') drawCistern(ctx, state);
   else if (id === 'product') {
     threshold(ctx, state);
-    assembleSpiral(ctx, state);
+    if (!state.compact || !state.overview) assembleSpiral(ctx, state);
     staircase(ctx, state);
     flock(ctx, state, false);
   } else {
@@ -320,5 +320,5 @@ export function paintArchitecture(ctx, state) {
     if (entry < 1) light(ctx, 1068, 418, 270, '#ffe4a863');
   }
   engraving(ctx, state);
-  dust(ctx, time, id);
+  dust(ctx, time, id, state.compact ? 35 : 105);
 }

@@ -1,4 +1,5 @@
-import { clamp } from './scene.js?v=living-25';
+import { canvasDensity, compactRendering } from './render-quality.js?v=living-28';
+import { clamp } from './scene.js?v=living-28';
 
 const px = (v) => Math.round(v * 10) / 10;
 const grain = (i) => 0.44 * Math.sin(i * 2.31) + 0.35 * Math.cos(i * 1.04) + 0.21 * Math.sin(i * 0.27);
@@ -48,7 +49,7 @@ export function createSheetDrag(world, sheet, underlay, edge, fillPreview, reduc
     const horizontal = split && height > width;
     const breadth = horizontal ? width : height;
     const depth = horizontal ? height : width;
-    const density = Math.min(devicePixelRatio, 1.8, Math.sqrt(2600000 / (width * height)));
+    const density = canvasDensity(width, height, { desktopRatio: 1.8, compactRatio: 1 });
     edge.width = Math.round(width * density);
     edge.height = Math.round(height * density);
     ctx.setTransform(edge.width / width, 0, 0, edge.height / height, 0, 0);
@@ -56,7 +57,7 @@ export function createSheetDrag(world, sheet, underlay, edge, fillPreview, reduc
     const sign = direction === 'left' ? -1 : 1;
     const y = clamp((startY - top) / height);
     const reach = horizontal ? clamp(((startX ?? width / 2) - left) / width) : y;
-    const count = Math.ceil(breadth / 5);
+    const count = Math.ceil(breadth / (compactRendering ? 10 : 5));
     const line = Array.from({ length: count + 1 }, (_, i) => {
       const u = i / count;
       const base = split ? depth * (0.5 + (u - 0.5) * 0.054 * (horizontal ? 1 : -1)) : sign < 0 ? depth : 0;
@@ -242,12 +243,15 @@ export function createSheetDrag(world, sheet, underlay, edge, fillPreview, reduc
       const duration = commit ? 260 + (420 * Math.abs(delta)) / motion.distance : 235;
       const tangent = delta ? clamp((velocity * duration) / delta, -0.2, 2.45) : 0;
       if (motion.offset !== from) paint(from);
-      let start;
+      let start, lastPaint;
       function advance(now) {
         start ??= now;
         const t = clamp((now - start) / duration);
         const p = t * t * (3 - 2 * t) + tangent * t * (1 - t) ** 2;
-        paint(from + p * delta);
+        if (!compactRendering || lastPaint === undefined || now - lastPaint >= 30 || t === 1) {
+          paint(from + p * delta);
+          lastPaint = now;
+        }
         if (t < 1) settleFrame = requestAnimationFrame(advance);
         else {
           const studio = commit ? motion.preview.take() : undefined;

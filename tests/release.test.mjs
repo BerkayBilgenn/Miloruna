@@ -25,6 +25,8 @@ for (const [id,page] of Object.entries(pages)) {
     assert.match(render(id,true),/content="noindex,nofollow"/);
     assert.doesNotMatch(text,/tarot|\.vercel\.app|localhost|127\.0\.0\.1/i);
     assert.match(text,/Kaan Berkay Bilgen/);
+    assert.match(text,/<a class="brand" id="home-link" href="\/" aria-label="Miloruna ana sayfa"><img/);
+    assert.match(text,/<button id="share"[^>]+aria-haspopup="dialog"/);
     assert.match(text,/mailto:bilgenberkay34@gmail\.com/);
     assert.match(text,/instagram\.com\/kaannlab/);
     const data=JSON.parse(text.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
@@ -46,4 +48,12 @@ test('Build publishes only the public site', () => {
   assert.equal(new Set(Object.values(pages).map(p=>p.title)).size,3);
   for (const name of ['.env','.git','api','server','tests','scripts','tarot.js']) assert.ok(!existsSync(join(temp,name)));
   for (const name of ['art/valve.glb','art/moon.jpg','art/gallery.jpg','art/entrance.jpg','art/cistern.jpg','vendor/THREE-LICENSE','wet-lens.js','water-surface.js','stair-renderer.js']) assert.ok(existsSync(join(temp,name)));
+});
+
+test('Build includes every lazy-loaded or preloaded image', () => {
+  const portraits = ['entrance','gallery','cistern','moon','valve'];
+  const textures = ['limestone','limestone-normal','limestone-arm','sundown','clouds'];
+  for (const name of [...portraits, ...textures.map(texture => texture + '-compact')]) {
+    assert.ok(existsSync(join(temp, 'art', name + '.webp')), name);
+  }
 });

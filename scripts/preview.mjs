@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const base = fileURLToPath(new URL('../dist/',import.meta.url));
 const config = JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
-  '.jpg':'image/jpeg','.png':'image/png','.ico':'image/x-icon','.glb':'model/gltf-binary',
+  '.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.ico':'image/x-icon','.glb':'model/gltf-binary',
   '.xml':'application/xml','.txt':'text/plain'};
 const port = Number(process.env.PORT || 8769);
 createServer(async (req, res) => {

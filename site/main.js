@@ -1,9 +1,10 @@
-import { clamp, createStage, draw, gripAt, loadPlate } from './scene.js?v=living-25';
+import { compactRendering } from './render-quality.js?v=living-28';
+import { clamp, createStage, draw, gripAt, loadPlate } from './scene.js?v=living-28';
 import { services } from './services.js?v=living-27';
-import { turnPage } from './page-turn.js?v=living-25';
+import { turnPage } from './page-turn.js?v=living-28';
 import { directionDrag } from './direction-drag.js?v=living-20';
-import { createSheetDrag } from './sheet-drag.js?v=living-25';
-import { createStudio } from './live-studio.js?v=living-25';
+import { createSheetDrag } from './sheet-drag.js?v=living-28';
+import { createStudio } from './live-studio.js?v=living-28';
 
 import { pages, updatePage } from './pages.js?v=living-27';
 
@@ -32,6 +33,7 @@ const stitch = document.querySelector('#stitch');
 const skipIntro = document.querySelector('#skip-intro');
 const reset = document.querySelector('#reset');
 const share = document.querySelector('#share');
+const homeLink = document.querySelector('#home-link');
 const contact = document.querySelector('#contact');
 const contactDialog = document.querySelector('#contact-dialog');
 const shareDialog = document.querySelector('#share-dialog');
@@ -51,7 +53,7 @@ if (openInLink && xInLink && Number.isFinite(+openInLink) && Number.isFinite(+xI
   target.x = view.x = clamp(+xInLink, 0.1, 0.9);
 }
 
-let images;
+const images = {};
 let stage;
 let frame;
 let seamMotion;
@@ -67,6 +69,8 @@ let cancelPageTurn;
 let studio;
 let previewStudio;
 let lastPaint = 0;
+let pendingRoute = 0;
+let initialized = false;
 let playing;
 let currentStep = -1;
 const studios = new Map();
@@ -77,22 +81,26 @@ function restingX() {
 }
 
 function measure() {
-  if (!images) return;
-  const width = figure.clientWidth;
-  const height = figure.clientHeight;
-  if (measuredWidth === width && measuredHeight === height) return;
-  sheetDrag.reset();
-  studio?.resize();
-  measuredWidth = width;
-  measuredHeight = height;
-  gripRadiusX = stitch.offsetWidth / 2;
-  gripRadiusY = stitch.offsetHeight / 2;
-  stage = createStage(canvas, images, width, height);
-  stage.clearance = intro.offsetTop + intro.offsetHeight + 22;
-  if (view.open === 0 && target.open === 0) view.x = target.x = restingX();
-  figure.classList.add('ready');
-  if (activeRoom) studio.draw(performance.now(), 0);
-  else paint();
+  const width = world.clientWidth;
+  const height = world.clientHeight;
+  if (!width || !height) return;
+  const changed = measuredWidth !== width || measuredHeight !== height;
+  if (changed) {
+    sheetDrag.reset();
+    measuredWidth = width;
+    measuredHeight = height;
+    studio?.resize();
+  }
+  if (images.face && (changed || !stage)) {
+    gripRadiusX = stitch.offsetWidth / 2;
+    gripRadiusY = stitch.offsetHeight / 2;
+    stage = createStage(canvas, images, width, height);
+    stage.clearance = intro.offsetTop + intro.offsetHeight + 22;
+    if (view.open === 0 && target.open === 0) view.x = target.x = restingX();
+    figure.classList.add('ready');
+  }
+  if (changed) needsPaint = true;
+  schedule();
 }
 
 function paint(now = performance.now()) {
@@ -114,7 +122,7 @@ function paint(now = performance.now()) {
   if (revealed !== previousRevealed) {
     world.classList.toggle('is-crossed', revealed);
     paths.hidden = !revealed;
-    reset.hidden = share.hidden = !revealed;
+    tools.hidden = !revealed;
     intro.inert = revealed || !!activeRoom;
     if (revealed && document.activeElement === skipIntro) {
       paths.querySelector('a').focus({ preventScroll: true });
@@ -128,49 +136,51 @@ function paint(now = performance.now()) {
 
 function tick(time) {
   frame = undefined;
-  if (document.hidden) return;
-  const delta = Math.min(70, Math.max(0, time - lastPaint));
-  // Rendering while a sheet is moving is driven by its own scrub frame.
-  if (previewStudio) {
-    if (!reducedMotion.matches && delta > 32) {
-      previewStudio.draw(time, delta);
-      lastPaint = time;
-    }
-    schedule();
-    return;
-  }
+  if (document.hidden || previewStudio || contactDialog.open || shareDialog.open) return;
+  const delta = Math.min(90, Math.max(0, time - lastPaint));
   if (activeRoom) {
-    if (playing && !reducedMotion.matches) {
-      if (!playing.manual) advanceExperience(time);
-      else if (playing.target !== undefined && delta >= 16) followHand(delta);
-    }
-    if (reducedMotion.matches || delta >= (playing ? 16 : 32)) {
+    const interval = reducedMotion.matches ? 0 : compactRendering ? (playing ? 31 : 61) : (playing ? 15 : 31);
+    if (needsPaint || delta >= interval) {
+      if (playing && !reducedMotion.matches) {
+        if (playing.manual && playing.target !== undefined) followHand(delta);
+        else if (!playing.manual) advanceExperience(time);
+      }
       studio.draw(time, delta);
       lastPaint = time;
+      needsPaint = false;
     }
-    if (!reducedMotion.matches) schedule();
-    return;
-  }
-  if (seamMotion) {
-    const t = reducedMotion.matches ? 1 : clamp((time - seamMotion.start) / seamMotion.duration);
-    const eased = t * t * (3 - 2 * t) + seamMotion.slope * t * (1 - t) ** 2;
-    for (const key of ['open', 'x']) {
-      view[key] = seamMotion[key] + (target[key] - seamMotion[key]) * eased;
+  } else if (stage) {
+    if (seamMotion) {
+      const t = reducedMotion.matches ? 1 : clamp((time - seamMotion.start) / seamMotion.duration);
+      const eased = t * t * (3 - 2 * t) + seamMotion.slope * t * (1 - t) ** 2;
+      for (const key of ['open', 'x']) {
+        view[key] = seamMotion[key] + (target[key] - seamMotion[key]) * eased;
+      }
+      if (t >= 1) seamMotion = undefined;
+      needsPaint = true;
     }
-    if (t >= 1) seamMotion = undefined;
-    needsPaint = true;
+    if (needsPaint || delta >= 32) {
+      paint(time);
+      needsPaint = false;
+      lastPaint = time;
+    }
   }
-  if (needsPaint || delta > 32 || reducedMotion.matches) {
-    paint(time);
-    needsPaint = false;
-    lastPaint = time;
-  }
-  if (seamMotion || !reducedMotion.matches) schedule();
+  schedule();
 }
 
-document.addEventListener('visibilitychange', schedule);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) lastPaint = performance.now();
+  schedule();
+});
+for (const dialog of [contactDialog, shareDialog]) dialog.addEventListener('close', schedule);
+
 function schedule() {
-  if (stage && !document.hidden && frame === undefined) frame = requestAnimationFrame(tick);
+  if (!initialized || (!stage && !activeRoom) || document.hidden || frame !== undefined
+    || previewStudio || contactDialog.open || shareDialog.open) return;
+  const animate = !reducedMotion.matches && (activeRoom
+    ? playing || studio.animating
+    : seamMotion || !compactRendering);
+  if (needsPaint || animate) frame = requestAnimationFrame(tick);
 }
 
 function change(x, open) {
@@ -207,9 +217,17 @@ function canScrollOverview() {
 }
 
 function scrollOverview(down) {
-  if (!canScrollOverview() || seamMotion || paths.classList.contains('is-dragging')) return;
-  if (down && target.open < 1) change(target.x, 1);
-  if (!down && target.open > 0) closeSeam();
+  if (!canScrollOverview() || paths.classList.contains('is-dragging')) return;
+  if (down && target.open < 1) {
+    const request = ++pendingRoute;
+    if (images.product && images.growth) change(target.x, 1);
+    else loadOverview().then(() => {
+      if (pendingRoute === request && canScrollOverview()) change(target.x, 1);
+    }).catch(sceneLoadFailed);
+  } else if (!down) {
+    pendingRoute++;
+    if (target.open > 0) closeSeam();
+  }
 }
 
 // Accumulate small trackpad deltas, ignoring sideways gestures and pinch zoom.
@@ -254,10 +272,16 @@ window.addEventListener('keydown', (event) => {
   }
 });
 skipIntro.addEventListener('click', () => scrollOverview(true));
-reset.addEventListener('click', () => {
+function resetHome(event) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (activeRoom || previewStudio || routeInURL()) return;
+  event.preventDefault();
+  pendingRoute++;
   closeSeam();
-  contact.focus({ preventScroll: true });
-});
+  homeLink.focus({ preventScroll: true });
+}
+homeLink.addEventListener('click', resetHome);
+reset.addEventListener('click', resetHome);
 
 function overviewInert(inert) {
   for (const region of [figure, paths, tools]) region.inert = inert;
@@ -381,6 +405,7 @@ function advanceJourney(now) {
   }
   stopPlayback();
   seekJourney(goal);
+  needsPaint = true;
   const end = goal ? arrival.querySelector('h2') : roomTitle;
   if (
     !contactDialog.open &&
@@ -463,6 +488,7 @@ function advanceExperience(time) {
   if (progress === 1) return holdStep(2);
   if (reducedMotion.matches) {
     studio.setProgress((Math.floor(progress * 3) + 1) / 3, false);
+    needsPaint = true;
     playing.timer = setTimeout(
       () => {
         if (!playing) return;
@@ -477,6 +503,13 @@ function advanceExperience(time) {
 
 function startJourney() {
   if (!activeRoom || previewStudio || playing?.goal === 1 || playing?.manual) return;
+  if (!images.moon) {
+    const request = ++pendingRoute;
+    loadMoon().then(() => {
+      if (pendingRoute === request) startJourney();
+    }).catch(sceneLoadFailed);
+    return;
+  }
   // A running example can be left at any step, including a paused last step.
   if (!processPanel.hidden) {
     stopExperience();
@@ -516,6 +549,7 @@ function inspectObject(x, y) {
   if (!studio.hit(x, y) || target?.closest('.room-content,.room-dock,.contact-links')) return;
   const original = studio;
   if (activeRoom === 'product' || original.journey > 0) {
+    if (!images.moon) return;
     const base = original.journey;
     const distance = Math.min(measuredHeight * 0.56, 540);
     const priorGoal = playing?.goal ?? (base >= 1 ? 1 : 0);
@@ -574,7 +608,7 @@ function stopPageTurn() {
 function openPageTurn(point) {
   sheetDrag.reset();
   stopPageTurn();
-  if (!stage || reducedMotion.matches) return;
+  if (reducedMotion.matches) return;
   const source = activeRoom ? studio.snapshot() : canvas;
   cancelPageTurn = turnPage(turnCanvas, {
     source,
@@ -678,7 +712,15 @@ function showRoom(id, { entered } = {}, write = true) {
   studio.scrub(1, 1, 0.5);
   studio.setProgress(0, false);
   studio.draw(performance.now(), 0);
+  needsPaint = true;
   schedule();
+  loadMoon().catch(() => {});
+  idle(() => {
+    if (activeRoom === id && !reducedMotion.matches) {
+      if (id === 'product') loadStairs();
+      else if (!compactRendering) loadValve();
+    }
+  });
   updatePage(id);
   overviewInert(true);
   roomTitle.focus({ preventScroll: true });
@@ -722,11 +764,19 @@ const swipe = {
     }
     room.classList.remove('is-over-object');
     stopPageTurn();
-    sheetDrag.update({ ...position, id: routeFor(position.direction) });
+    const id = routeFor(position.direction);
+    if (studios.has(id)) sheetDrag.update({ ...position, id });
+    else prepareRoom(id).catch(sceneLoadFailed);
   },
   release(position, committed) {
+    const request = ++pendingRoute;
+    const id = routeFor(position.direction);
     sheetDrag.settle(committed, position.velocity ?? 0, (entered) => {
-      showRoom(routeFor(position.direction), { entered });
+      if (request !== pendingRoute) return;
+      if (studios.has(id)) showRoom(id, { entered });
+      else prepareRoom(id).then(() => {
+        if (request === pendingRoute) showRoom(id);
+      }).catch(sceneLoadFailed);
     });
   },
 };
@@ -766,6 +816,7 @@ directionDrag(room, {
     if (!studio || !dragWorld.hidden) return;
     if (studio.journey === 1) {
       studio.releaseFlock(clientX, clientY);
+      schedule();
       return;
     }
     if (!studio.hit(clientX, clientY)) return;
@@ -775,34 +826,43 @@ directionDrag(room, {
   select: selectDirection,
 });
 room.addEventListener('pointermove', (event) => {
-  if (!studio || !dragWorld.hidden || event.pointerType === 'touch' || playing?.manual) return;
+  if (!studio || !dragWorld.hidden || event.pointerType === 'touch' || playing?.manual || compactRendering) return;
   const { left, top, width, height } = room.getBoundingClientRect();
   const hit = event.target.closest('button, a, input,.room-content')
     ? false
     : studio.hit(event.clientX, event.clientY);
   room.classList.toggle('is-over-object', hit);
   studio.aim((2 * (event.clientX - left)) / width - 1, (2 * (event.clientY - top)) / height - 1, hit);
+  schedule();
 });
 room.addEventListener('pointerleave', () => {
   room.classList.remove('is-over-object');
   studio?.aim(0, 0);
 });
-roomBack.addEventListener('click', () => {
+async function returnToPaths(point, write, request) {
+  await loadOverview();
+  if (request !== pendingRoute || !activeRoom) return;
   const previous = activeRoom;
-  writeRoute(undefined);
-  clearRoom(fromControl(roomBack));
+  if (write) writeRoute(undefined);
+  measure();
+  clearRoom(point);
   paths.querySelector(`[data-route="${previous}"]`)?.focus({ preventScroll: true });
+}
+
+roomBack.addEventListener('click', () => {
+  returnToPaths(fromControl(roomBack), true, ++pendingRoute).catch(sceneLoadFailed);
 });
 nextRoom.addEventListener('click', () => {
   if (activeRoom) selectDirection(nextRoom.dataset.toward);
 });
 window.addEventListener('popstate', () => {
+  const request = ++pendingRoute;
   const id = routeInURL();
-  if (Object.hasOwn(services, id)) showRoom(id, undefined, false);
-  else if (activeRoom) {
-    clearRoom();
-    paths.querySelector('a').focus({ preventScroll: true });
-  }
+  if (Object.hasOwn(services, id)) {
+    prepareRoom(id).then(() => {
+      if (request === pendingRoute) showRoom(id, undefined, false);
+    }).catch(sceneLoadFailed);
+  } else if (activeRoom) returnToPaths(undefined, false, request).catch(sceneLoadFailed);
 });
 
 function sceneURL() {
@@ -842,8 +902,8 @@ savePrint.addEventListener('click', () => {
   context.fillRect(0, 0, postcard.width, postcard.height);
   context.drawImage(canvas, inset, inset, artWidth, artHeight);
   context.fillStyle = view.open >= 0.89 ? '#153a35' : '#261d17';
-  context.font = 'bold 38px Arial, sans-serif';
-  context.fillText('miloruna', inset, artHeight + 107);
+  const emblem = homeLink.querySelector('img');
+  if (emblem.naturalWidth) context.drawImage(emblem, inset, artHeight + inset + 12, 64, 64);
   context.textAlign = 'right';
   context.font = 'italic 26px Georgia, serif';
   context.fillText('Siteler ve otomasyonlar', postcard.width - inset, artHeight + 104);
@@ -904,54 +964,101 @@ reducedMotion.addEventListener('change', () => {
     sheetDrag.reset();
     stopPageTurn();
   }
+  needsPaint = true;
   schedule();
 });
 
-const openingOnStairs = routeInURL() === 'product';
-if (openingOnStairs) world.classList.add('preparing-stairs');
-const ascentReady = import('./stair-renderer.js?v=living-22')
-  .then(({ createAscent }) => createAscent())
-  .catch((error) => {
-    console.warn('3D merdiven açılamadı. Çizim görünümü kullanılacak.', error);
-    return null;
-  });
+const platePromises = new Map();
+function plate(name, fallback) {
+  if (!platePromises.has(name)) {
+    const request = loadPlate(name, 'webp').catch(() => loadPlate(name, name === 'valve' ? 'png' : 'jpg'))
+      .catch(error => fallback ? loadPlate(fallback, 'jpg') : Promise.reject(error))
+      .catch(error => {
+        platePromises.delete(name);
+        throw error;
+      });
+    platePromises.set(name, request);
+  }
+  return platePromises.get(name);
+}
 
-Promise.all([
-  loadPlate('entrance', 'jpg').catch(() => loadPlate('atelier-entrance', 'jpg')),
-  loadPlate('gallery', 'jpg').catch(() => loadPlate('atelier-sites', 'jpg')),
-  loadPlate('cistern', 'jpg').catch(() => loadPlate('atelier-automation', 'jpg')),
-  loadPlate('valve').catch(() => null),
-  loadPlate('moon', 'jpg'),
-  openingOnStairs ? ascentReady : null,
-])
-  .then(([face, product, growth, valve, moon, ascent]) => {
-    images = { face, product, growth, valve, moon, ascent };
-    world.classList.remove('preparing-stairs');
-    ascentReady.then((renderer) => {
+async function prepareRoom(id) {
+  if (studios.has(id)) return;
+  if (id === 'product') images.product = await plate('gallery', 'atelier-sites');
+  else {
+    [images.growth, images.valve] = await Promise.all([
+      plate('cistern', 'atelier-automation'),
+      plate('valve').catch(() => null),
+    ]);
+  }
+  if (!studios.has(id)) studios.set(id, createStudio(id, images, world, reducedMotion));
+}
+
+async function loadOverview() {
+  const [face] = await Promise.all([
+    plate('entrance', 'atelier-entrance'), prepareRoom('product'), prepareRoom('growth'),
+  ]);
+  images.face = face;
+  if (!stage) measure();
+}
+
+async function loadMoon() {
+  images.moon ??= await plate('moon');
+}
+
+function idle(task) {
+  if (window.requestIdleCallback) requestIdleCallback(task, { timeout: 1200 });
+  else setTimeout(task, 240);
+}
+
+let stairsLoading;
+function loadStairs() {
+  stairsLoading ??= import('./stair-renderer.js?v=living-28')
+    .then(({ createAscent }) => createAscent())
+    .then(renderer => {
       images.ascent = renderer;
+      needsPaint = true;
       schedule();
-    });
-    for (const id of Object.keys(services)) studios.set(id, createStudio(id, images, world, reducedMotion));
+    }).catch(error => console.warn('3B merdiven açılamadı. Sahne çizimle devam ediyor.', error));
+}
+
+let valveLoading;
+function loadValve() {
+  valveLoading ??= import('./valve.js?v=living-20')
+    .then(({ createValve }) => createValve(images.growth))
+    .then(spin => {
+      images.spin = spin;
+      needsPaint = true;
+      schedule();
+    }).catch(() => {});
+}
+
+function sceneLoadFailed(error) {
+  console.error(error);
+  sceneStatus.textContent = 'Sahne açılamadı. Sayfayı yenileyip tekrar deneyin.';
+  if (!initialized) document.body.classList.add('plain-mode');
+}
+
+async function boot() {
+  const id = routeInURL();
+  if (id) {
+    await prepareRoom(id);
     measure();
+    initialized = true;
+    showRoom(id, undefined, false);
+  } else {
+    images.face = await plate('entrance', 'atelier-entrance');
+    if (target.open > 0) await loadOverview();
+    measure();
+    initialized = true;
+    paint();
+    needsPaint = false;
     schedule();
-    const resize = new ResizeObserver(measure);
-    resize.observe(figure);
-    const id = routeInURL();
-    if (Object.hasOwn(services, id)) showRoom(id, undefined, false);
-    if (!reducedMotion.matches)
-      import('./valve.js?v=living-20')
-        .then(({ createValve }) => createValve(growth))
-        .then((spin) => {
-          images.spin = spin;
-          schedule();
-        })
-        .catch(() => {
-          /* Keep the Blender render on devices without WebGL. */
-        });
-  })
-  .catch((error) => {
-    world.classList.remove('preparing-stairs');
-    document.body.classList.add('plain-mode');
-    console.error(error);
-    sceneStatus.textContent = 'Sahne açılamadı. Sayfayı yenileyip tekrar dene.';
-  });
+    // Fetch the next scene after the first view is already usable.
+    if (!navigator.connection?.saveData) idle(() => loadOverview().catch(() => {}));
+  }
+  const resize = new ResizeObserver(measure);
+  resize.observe(world);
+}
+
+boot().catch(sceneLoadFailed);
