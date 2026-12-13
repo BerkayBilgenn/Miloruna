@@ -9,6 +9,8 @@ Müşterilerinizin gördüğü web sitesini tasarlayıp kodluyorum. Ekibinizin h
 
 [bilgenberkay34@gmail.com](mailto:bilgenberkay34@gmail.com) · [Instagram @kaannlab](https://www.instagram.com/kaannlab/)
 
+[Projelerim](https://www.miloruna.com/projelerim) · [Miloruna’yı nasıl geliştirdim?](https://www.miloruna.com/miloruna-nasil-gelistirildi) · [Hangi işler otomatikleştirilebilir?](https://www.miloruna.com/hangi-isler-otomatiklestirilebilir)
+
 ## Yerel önizleme
 
 Node.js 24 ile aşağıdaki komutları çalıştırın. Paket kurulumu gerekmez.
@@ -26,7 +28,8 @@ npm start
 ## Kaynaklar ve yayın
 
 - `site/index.html` giriş metnini ve arayüzü, `site/services.js` hizmet açıklamalarını, `site/pages.js` sayfa adreslerini ve arama bilgilerini içerir.
-- `scripts/build.mjs` üç statik HTML sayfasını, tarayıcı simgelerini, paylaşım görsellerini, site haritasını ve 404 sayfasını `dist/` altında toplar.
+- `scripts/editorial.mjs` portföy, iletişim, hizmet ve rehber metinlerini içerir. `scripts/reader.mjs` ortak menüyü ve dokuz yeni sayfanın HTML yapısını üretir. Bu sayfalar sahne motorunu yüklemez.
+- `scripts/build.mjs` 12 statik HTML sayfasını, tarayıcı simgelerini, paylaşım görsellerini, site haritasını ve 404 sayfasını `dist/` altında toplar.
 - Vercel ana dalı `npm run build` ile derler. [GitHub Actions](https://github.com/BerkayBilgenn/Miloruna/actions/workflows/ci.yml) testleri ve derlemeyi doğrular. Google Analytics yalnızca Miloruna alan adında yüklenir.
 
 ## Görseller ve lisanslar

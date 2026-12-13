@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=emblem" sizes="180x180">
   <script defer src="/analytics.js"></script>
   <link rel="stylesheet" href="/styles.css?v=living-28">
-  <script type="module" src="/main.js?v=living-28"></script>
+  <script type="module" src="/main.js?v=living-29"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
@@ -29,6 +29,7 @@
     <div id="scene-sheet" class="scene-sheet">
       <header class="masthead">
         <a class="brand" id="home-link" href="/" aria-label="Miloruna ana sayfa"><img src="/mark.png?v=emblem" width="56" height="56" alt=""></a>
+        <!-- menu button -->
         <button id="contact" class="contact" type="button" aria-haspopup="dialog">
           Bana ulaş <svg aria-hidden="true"><use href="#arrow"/></svg>
         </button>
@@ -87,7 +88,9 @@
       <section id="service-room" class="service-room" aria-labelledby="service-title" hidden>
         <div class="room-art" aria-hidden="true"></div>
         <div class="room-content">
-          <p class="room-role" id="service-role"></p>
+          <div class="room-role"><span id="service-role"></span>
+            <button type="button" aria-controls="service-details" aria-haspopup="dialog">Hizmet detayları <span aria-hidden="true">↗</span></button>
+          </div>
           <h2 id="service-title" tabindex="-1"></h2>
           <p id="service-description" class="service-description"></p>
           <div class="room-actions">
@@ -137,6 +140,11 @@
     <canvas id="page-turn" class="page-turn" aria-hidden="true" hidden></canvas>
   </main>
 
+  <!-- directory -->
+  <dialog class="directory" id="service-details" aria-labelledby="detail-title">
+    <!-- dismiss -->
+    <div id="detail-copy"><!-- service detail --></div>
+  </dialog>
   <dialog class="sheet letter" id="contact-dialog" aria-labelledby="contact-title">
     <div class="contact-card">
       <form method="dialog"><button class="close" aria-label="Kapat" type="submit">

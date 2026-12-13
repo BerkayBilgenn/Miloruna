@@ -26,13 +26,36 @@ for (const [id,page] of Object.entries(pages)) {
     assert.doesNotMatch(text,/tarot|\.vercel\.app|localhost|127\.0\.0\.1/i);
     assert.match(text,/Kaan Berkay Bilgen/);
     assert.match(text,/<a class="brand" id="home-link" href="\/" aria-label="Miloruna ana sayfa"><img/);
-    assert.match(text,/<button id="share"[^>]+aria-haspopup="dialog"/);
+    if (['home','product','growth'].includes(id)) {
+      assert.match(text,/<button id="share"[^>]+aria-haspopup="dialog"/);
+      if (page.service) assert.ok(text.includes('<h2 id="detail-title">'+page.label+'</h2>'));
+    } else {
+      assert.doesNotMatch(text, /src="\/main.js/);
+      assert.match(text, /<article>[\s\S]+<section id=/);
+      for (const [,fragment] of text.matchAll(/href="#([^"]+)"/g)) assert.ok(text.includes('id="'+fragment+'"'));
+    }
+    const menu=text.match(/<dialog [^>]*id="site-menu"[\s\S]*?<\/dialog>/)[0];
+    assert.equal(menu.match(/aria-current="page"/g)?.length,1);
+    assert.ok(menu.includes('href="'+page.path+'" aria-current="page"'));
+    for (const {path} of Object.values(pages)) assert.ok(menu.includes('href="'+path+'"'),path);
     assert.match(text,/mailto:bilgenberkay34@gmail\.com/);
     assert.match(text,/instagram\.com\/kaannlab/);
     const data=JSON.parse(text.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
-    assert.equal(data['@graph'].find(item=>item['@type']==='WebPage').url,origin+page.path);
+    const graph=data['@graph'];
+    const find=type=>graph.find(item=>item['@type']===type);
+    const webPage=find(page.type || 'WebPage');
+    assert.equal(webPage.url,origin+page.path);
+    assert.equal(webPage.author['@id'],find('Person')['@id']);
+    if (page.service || page.article) {
+      const entity=find(page.service ? 'Service' : 'Article');
+      assert.equal(webPage.mainEntity['@id'],entity['@id']);
+      assert.equal(entity.name || entity.headline,page.label);
+    }
+    if (id!=='home') assert.equal(find('BreadcrumbList').itemListElement.at(-1).item,webPage.url);
+    assert.ok(text.includes('property="og:type" content="'+(page.article?'article':'website')+'"'));
+    assert.ok(text.includes('name="description" content="'+page.description+'"'));
     assert.ok(read('sitemap.xml').includes('<loc>'+origin+page.path+'</loc>'));
-    for (const [,path] of text.matchAll(/(?:href|src)="(\/[^"?]+)(?:\?[^"]*)?"/g)) {
+    for (const [,path] of text.matchAll(/(?:href|src)="(\/[^"?#]+)(?:[?#][^"]*)?"/g)) {
       if(!Object.values(pages).some(p=>p.path===path)) assert.ok(existsSync(join(temp,path)), path);
     }
     const jpeg=readFileSync(join(temp,'share',page.image+'.jpg'));
@@ -45,7 +68,12 @@ for (const [id,page] of Object.entries(pages)) {
 test('Build publishes only the public site', () => {
   assert.match(read('robots.txt'), /Sitemap: https:\/\/www\.miloruna\.com\/sitemap.xml/);
   assert.match(read('404.html'), /noindex/);
-  assert.equal(new Set(Object.values(pages).map(p=>p.title)).size,3);
+  assert.equal(Object.keys(pages).length,12);
+  for (const field of ['title','description','path','image']) {
+    assert.equal(new Set(Object.values(pages).map(page=>page[field])).size,12,field);
+  }
+  assert.equal(read('sitemap.xml').match(/<loc>/g)?.length,12);
+  assert.match(read('projelerim.html'),/href="\/otomasyonlar#randevu"/);
   for (const name of ['.env','.git','api','server','tests','scripts','tarot.js']) assert.ok(!existsSync(join(temp,name)));
   for (const name of ['art/valve.glb','art/moon.jpg','art/gallery.jpg','art/entrance.jpg','art/cistern.jpg','vendor/THREE-LICENSE','wet-lens.js','water-surface.js','stair-renderer.js']) assert.ok(existsSync(join(temp,name)));
 });

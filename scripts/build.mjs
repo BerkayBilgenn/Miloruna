@@ -2,17 +2,19 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, cpSync, rmSync } f
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pages, origin, author, pageInfo } from '../site/pages.js';
-import { services } from '../site/services.js';
+import { reading } from './editorial.mjs';
+import { reader, directory, menuButton, dismiss } from './reader.mjs';
+import { services, details } from '../site/services.js';
 
 const source = fileURLToPath(new URL('../site/', import.meta.url));
 const template = readFileSync(resolve(source, 'index.html'), 'utf8');
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 function head(id, robots) {
   const { title, url, meta, schema } = pageInfo(id);
-  const tags = { ...meta, author, robots, 'og:site_name': 'Miloruna', 'og:type': 'website',
+  const tags = { ...meta, author, robots, 'og:site_name': 'Miloruna',
     'og:locale': 'tr_TR', 'og:image:width': '1200', 'og:image:height': '630',
     'og:image:type': 'image/jpeg', 'twitter:card': 'summary_large_image' };
-  const poster = {home: 'entrance', product: 'gallery', growth: 'cistern'}[id];
+  const poster = pages[id].art;
   return [
     `<title>${escape(title)}</title>`,
     `<link rel="canonical" href="${url}">`,
@@ -20,7 +22,14 @@ function head(id, robots) {
       `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escape(val)}">`),
     `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>`,
     `<link rel="preload" href="/art/${poster}.webp" as="image" fetchpriority="high">`,
-    '<noscript><style>body{overflow:auto}#world{display:none}.site-guide{display:block;max-width:48rem;margin:auto;padding:6vw;line-height:1.6}</style></noscript>',
+    '<link rel="stylesheet" href="/navigation.css?v=1">',
+    '<script type="module" src="/navigation.js?v=1"></script>',
+    `<noscript><style>
+      html,body{height:auto!important;overflow:auto!important}
+      #world,.directory form,.menu-toggle,.estimate{display:none!important}
+      .site-guide{display:block!important;max-width:48rem;margin:auto;padding:6vw;line-height:1.6}
+      #site-menu${details[id] ? ',#service-details' : ''}{position:static;display:block;max-height:none;margin:2rem auto}
+    </style></noscript>`,
   ].join('\n  ');
 }
 
@@ -33,17 +42,22 @@ const links = `<p><a href="mailto:bilgenberkay34@gmail.com">bilgenberkay34@gmail
 export function render(id, preview = false) {
   const page = pages[id], service = services[id];
   const robots = preview ? 'noindex,nofollow' : 'index,follow,max-image-preview:large';
+  if (reading[id]) return reader(id, head(id, robots));
   const guide = `<section class="site-guide">${nav}
-    <h2>${page.service ?? '360° yazılım hizmetleri'}</h2>
+    <h2>${page.service ? page.label : '360° yazılım hizmetleri'}</h2>
     <p>${author} · Miloruna</p><p>${service?.description ?? page.description}</p>${links}</section>`;
   let html = template.replace('<!-- page metadata -->', head(id, robots))
-    .replace('<!-- accessible alternative -->', guide);
+    .replace('<!-- accessible alternative -->', guide)
+    .replace('<!-- menu button -->', menuButton)
+    .replace('<!-- directory -->', directory(id))
+    .replace('<!-- dismiss -->', dismiss)
+    .replace('<!-- service detail -->', details[id] ?? '');
   if (service) {
     const [first, second] = service.headline;
     html = html.replace('<h1 id="title">', '<h2 id="title">').replace('</h1>', '</h2>')
       .replace('id="world" class="world"', 'id="world" class="world is-crossed is-room"')
       .replace('aria-labelledby="service-title" hidden', `aria-labelledby="service-title" data-service="${id}"`)
-      .replace('id="service-role"></p>', `id="service-role">${escape(service.title)}</p>`)
+      .replace('id="service-role"></span>', `id="service-role">${escape(service.title)}</span>`)
       .replace('<h2 id="service-title" tabindex="-1"></h2>',
         `<h1 id="service-title" tabindex="-1">${escape(first)} <em>${escape(second)}</em></h1>`)
       .replace('id="service-description" class="service-description"></p>',
@@ -82,5 +96,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = fileURLToPath(new URL('../dist/', import.meta.url));
   rmSync(out, {recursive: true, force: true});
   build(out, process.env.VERCEL_ENV === 'preview');
-  console.log('Miloruna · 3 sayfa, site haritası, robots.txt ve 404 sayfası hazır.');
+  console.log(`Miloruna · ${Object.keys(pages).length} sayfa, site haritası, robots.txt ve 404 sayfası hazır.`);
 }

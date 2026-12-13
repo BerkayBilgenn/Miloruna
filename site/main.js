@@ -1,12 +1,12 @@
 import { compactRendering } from './render-quality.js?v=living-28';
 import { clamp, createStage, draw, gripAt, loadPlate } from './scene.js?v=living-28';
-import { services } from './services.js?v=living-27';
+import { services, details } from './services.js?v=living-29';
 import { turnPage } from './page-turn.js?v=living-28';
 import { directionDrag } from './direction-drag.js?v=living-20';
 import { createSheetDrag } from './sheet-drag.js?v=living-28';
 import { createStudio } from './live-studio.js?v=living-28';
 
-import { pages, updatePage } from './pages.js?v=living-27';
+import { pages, updatePage } from './pages.js?v=living-29';
 
 const world = document.querySelector('#world');
 const sheet = document.querySelector('#scene-sheet');
@@ -26,7 +26,18 @@ const processTrack = processPanel.querySelector('.process-track');
 const processCopy = processPanel.querySelector('.process-copy');
 const room = document.querySelector('#service-room');
 const turnCanvas = document.querySelector('#page-turn');
-const roomTitle = document.querySelector('#service-title');
+// Direct visits get the right h1 at build time. Match it during scene navigation too.
+function setSceneHeadings(inRoom) {
+  for (const [id, primary] of [['title', !inRoom], ['service-title', inRoom]]) {
+    const heading = document.getElementById(id);
+    const tag = primary ? 'h1' : 'h2';
+    if (heading.localName === tag) continue;
+    const replacement = document.createElement(tag);
+    for (const { name, value } of heading.attributes) replacement.setAttribute(name, value);
+    replacement.append(...heading.childNodes);
+    heading.replaceWith(replacement);
+  }
+}
 const nextRoom = document.querySelector('#room-cross');
 const roomBack = document.querySelector('#room-back');
 const stitch = document.querySelector('#stitch');
@@ -36,6 +47,9 @@ const share = document.querySelector('#share');
 const homeLink = document.querySelector('#home-link');
 const contact = document.querySelector('#contact');
 const contactDialog = document.querySelector('#contact-dialog');
+const dialogs = [...document.querySelectorAll('dialog')];
+const dialogOpen = () => dialogs.some(dialog => dialog.open);
+const detailCopy = document.querySelector('#detail-copy');
 const shareDialog = document.querySelector('#share-dialog');
 const shareStatus = document.querySelector('#share-status');
 const shareLink = document.querySelector('#share-link');
@@ -136,7 +150,7 @@ function paint(now = performance.now()) {
 
 function tick(time) {
   frame = undefined;
-  if (document.hidden || previewStudio || contactDialog.open || shareDialog.open) return;
+  if (document.hidden || previewStudio || dialogOpen()) return;
   const delta = Math.min(90, Math.max(0, time - lastPaint));
   if (activeRoom) {
     const interval = reducedMotion.matches ? 0 : compactRendering ? (playing ? 31 : 61) : (playing ? 15 : 31);
@@ -172,11 +186,11 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) lastPaint = performance.now();
   schedule();
 });
-for (const dialog of [contactDialog, shareDialog]) dialog.addEventListener('close', schedule);
+for (const dialog of dialogs) dialog.addEventListener('close', schedule);
 
 function schedule() {
   if (!initialized || (!stage && !activeRoom) || document.hidden || frame !== undefined
-    || previewStudio || contactDialog.open || shareDialog.open) return;
+    || previewStudio || dialogOpen()) return;
   const animate = !reducedMotion.matches && (activeRoom
     ? playing || studio.animating
     : seamMotion || !compactRendering);
@@ -213,7 +227,7 @@ function closeSeam() {
 }
 
 function canScrollOverview() {
-  return stage && !activeRoom && !previewStudio && !contactDialog.open && !shareDialog.open;
+  return stage && !activeRoom && !previewStudio && !dialogOpen();
 }
 
 function scrollOverview(down) {
@@ -303,6 +317,7 @@ function writeRoute(id) {
   const path = pages[id ?? 'home'].path;
   if (current.pathname === path && !current.searchParams.has('rota')) return;
   current.pathname = path;
+  current.hash = '';
   for (const key of ['rota', 'ip', 'aciklik']) current.searchParams.delete(key);
   if (!id) {
     current.searchParams.set('aciklik', '1.000');
@@ -406,9 +421,9 @@ function advanceJourney(now) {
   stopPlayback();
   seekJourney(goal);
   needsPaint = true;
-  const end = goal ? arrival.querySelector('h2') : roomTitle;
+  const end = goal ? arrival.querySelector('h2') : room.querySelector('#service-title');
   if (
-    !contactDialog.open &&
+    !dialogOpen() &&
     !previewStudio &&
     (document.activeElement === document.body || room.contains(document.activeElement))
   )
@@ -423,7 +438,7 @@ window.addEventListener('keydown', (event) => {
     !activeRoom ||
     previewStudio ||
     playing?.manual ||
-    contactDialog.open ||
+    dialogOpen() ||
     event.repeat ||
     event.altKey ||
     event.metaKey ||
@@ -721,12 +736,15 @@ function showRoom(id, { entered } = {}, write = true) {
       else if (!compactRendering) loadValve();
     }
   });
+  setSceneHeadings(true);
+  detailCopy.innerHTML = details[id];
   updatePage(id);
   overviewInert(true);
-  roomTitle.focus({ preventScroll: true });
+  room.querySelector('#service-title').focus({ preventScroll: true });
   sceneStatus.textContent = `${service.title} sayfası açıldı.`;
 
   if (write) writeRoute(id);
+  if (id === 'growth' && location.hash === '#randevu') startDemo();
 }
 
 function clearRoom(point = { x: 0.36, y: 0.55 }) {
@@ -737,6 +755,8 @@ function clearRoom(point = { x: 0.36, y: 0.55 }) {
   stopExperience();
   room.hidden = true;
   world.classList.remove('is-room');
+  setSceneHeadings(false);
+  detailCopy.replaceChildren();
   updatePage();
   sceneStatus.textContent = 'Siteler ve Otomasyonlar açıldı.';
   overviewInert(false);
